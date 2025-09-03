@@ -1,6 +1,7 @@
+
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   generateCreativeItinerary,
   CreativeItineraryOutput,
@@ -23,6 +24,12 @@ import {
   Plus,
   BookOpen,
   Mic,
+  ArrowLeft,
+  Sun,
+  Moon,
+  Sunset,
+  DollarSign,
+  Loader2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -51,141 +58,406 @@ const moods = [
   { emoji: '🌿', label: 'Eco-Friendly', icon: 'eco-friendly' },
 ];
 
+const times = [
+    { label: 'Morning', icon: Sun },
+    { label: 'Afternoon', icon: Sunset },
+    { label: 'Evening', icon: Moon },
+]
+
+const budgets = [
+    { label: 'Low', icon: DollarSign },
+    { label: 'Medium', icon: DollarSign },
+    { label: 'High', icon: DollarSign },
+]
+
 export default function DashboardPage() {
+  const [currentStep, setCurrentStep] = useState(1);
   const [itinerary, setItinerary] =
     useState<CreativeItineraryOutput | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { toast } = useToast();
+
+  // Form State
   const [selectedMood, setSelectedMood] = useState<string | null>('adventurous');
   const [moodDescription, setMoodDescription] = useState('');
+  const [selectedTime, setSelectedTime] = useState<string | null>(null);
+  const [selectedBudget, setSelectedBudget] = useState<string | null>(null);
+  const [location, setLocation] = useState<{ latitude: number, longitude: number } | null>(null);
 
-  const handleFormSubmit = async () => {
-    // This would proceed to the next step
-    console.log('Selected Mood:', selectedMood);
-    console.log('Mood Description:', moodDescription);
+  const totalSteps = 5;
+  const progress = (currentStep / totalSteps) * 100;
+
+  const nextStep = () => {
+    if (currentStep < totalSteps) {
+      setCurrentStep(currentStep + 1);
+    }
   };
+
+  const prevStep = () => {
+    if (currentStep > 1) {
+      setCurrentStep(currentStep - 1);
+    }
+  };
+  
+  const handleGetLocation = () => {
+    if (!navigator.geolocation) {
+      setError('Geolocation is not supported by your browser.');
+      toast({
+        title: "Error",
+        description: "Geolocation is not supported by your browser.",
+        variant: "destructive"
+      })
+      return;
+    }
+
+    setIsLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setLocation({
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+        });
+        setIsLoading(false);
+        toast({
+          title: "Location Acquired!",
+          description: "We've got your current location.",
+        });
+        nextStep();
+      },
+      (error) => {
+        setIsLoading(false);
+        setError('Could not get your location. Please ensure you have location services enabled.');
+        toast({
+            title: "Location Error",
+            description: "Could not get your location. Please ensure you have location services enabled and try again.",
+            variant: "destructive"
+        })
+      }
+    );
+  };
+
+  const handleGenerateItinerary = async () => {
+    if (!selectedMood || !selectedTime || !selectedBudget || !location) {
+        setError("Please complete all previous steps.");
+        toast({
+            title: "Missing Information",
+            description: "Please make sure you've selected a mood, time, budget, and location.",
+            variant: "destructive"
+        })
+        return;
+    }
+    setIsLoading(true);
+    setError(null);
+    setItinerary(null);
+
+    try {
+        const result = await generateCreativeItinerary({
+            mood: moodDescription || selectedMood,
+            latitude: location.latitude,
+            longitude: location.longitude,
+            time: selectedTime,
+            budget: selectedBudget,
+        });
+        setItinerary(result);
+        setCurrentStep(totalSteps + 1); // Go to results view
+    } catch (e) {
+        setError("Sorry, we couldn't generate an itinerary at this time. Please try again later.");
+        console.error(e);
+         toast({
+            title: "Generation Failed",
+            description: "Sorry, we couldn't generate an itinerary at this time. Please try again later.",
+            variant: "destructive"
+        })
+    } finally {
+        setIsLoading(false);
+    }
+  }
+  
+  const startOver = () => {
+    setCurrentStep(1);
+    setItinerary(null);
+    setSelectedMood('adventurous');
+    setMoodDescription('');
+    setSelectedTime(null);
+    setSelectedBudget(null);
+    setLocation(null);
+    setError(null);
+  }
 
   return (
     <div className="flex-1 space-y-4 bg-white rounded-xl p-6 md:p-8">
+        {itinerary ? (
+            <div>
+                <h1 className="text-3xl font-bold">Your Creative Itinerary!</h1>
+                <p className="text-muted-foreground mt-2">Here are some ideas based on your mood. Enjoy!</p>
+                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 mt-6">
+                    {itinerary.itinerary.map((item, index) => (
+                        <ItineraryCard key={index} item={item} />
+                    ))}
+                </div>
+                 <div className="mt-8 flex justify-center">
+                    <Button onClick={startOver}>
+                        <Plus className="mr-2" />
+                        Create Another Trip
+                    </Button>
+                </div>
+            </div>
+        ) : (
+      <>
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold">Plan Your Perfect Adventure</h2>
-        <span className="text-sm text-muted-foreground">Your Mood</span>
+        {currentStep > 1 && <Button variant="ghost" onClick={prevStep}><ArrowLeft className="mr-2"/> Back</Button>}
+        <div className="flex-grow"></div>
+        <span className="text-sm text-muted-foreground">Step {currentStep} of {totalSteps}</span>
       </div>
       <div>
-        <p className="text-sm text-muted-foreground">Step 1 of 6</p>
-        <Progress value={16.67} className="w-full h-2 mt-1" />
+        <Progress value={progress} className="w-full h-2 mt-1" />
       </div>
 
-      <div className="text-center md:text-left">
-        <h1 className="text-3xl font-bold">How are you feeling?</h1>
-        <p className="text-muted-foreground mt-2">
-          Your mood helps us find the perfect activities for you
-        </p>
-      </div>
-
-      <div className="flex justify-center">
-        <Button
-          variant="default"
-          className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-8 py-6 rounded-xl shadow-lg"
-        >
-          <Sparkles className="mr-2 h-5 w-5" />
-          Surprise Me!
-        </Button>
-      </div>
-      <p className="text-center text-sm text-muted-foreground">
-        Let us find random amazing places near you
-      </p>
-
-      <div className="relative my-6">
-        <div className="absolute inset-0 flex items-center">
-          <span className="w-full border-t" />
-        </div>
-        <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-white px-2 text-muted-foreground">
-            OR CHOOSE YOUR MOOD
-          </span>
-        </div>
-      </div>
-
-      <h3 className="font-semibold text-lg">Pick your mood</h3>
-      <div className="grid grid-cols-3 sm:grid-cols-5 gap-4">
-        {moods.map(mood => (
-          <button
-            key={mood.label}
-            onClick={() => setSelectedMood(mood.label.toLowerCase())}
-            className={cn(
-              'flex flex-col items-center justify-center p-4 rounded-lg border-2 transition-all',
-              selectedMood === mood.label.toLowerCase()
-                ? 'border-primary bg-primary/10'
-                : 'border-transparent bg-gray-100 hover:bg-gray-200'
-            )}
-          >
-            <div className="text-3xl mb-2">
-              {mood.label === 'Adventurous' ? (
-                <div className="w-8 h-8">
-                  <svg
-                    viewBox="0 0 40 40"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <path
-                      d="M23.9482 3.2501C23.9482 3.2501 22.3621 15.1122 17.1896 15.6898C12.0172 16.2674 8.79309 11.0087 8.79309 11.0087L2.81033 13.3449L6.63792 19.3966L2.24137 22.8966L7.75861 26.3966L6.06895 32.5346L11.5862 30.7673L13.9655 36.7501L19.4827 32.8277L24.5172 36.1725L28.3448 29.8363L34.0517 31.9139L33.4828 25.4311L38.0172 21.6208L32.2069 18.5777L30.5172 12.7587L24.5172 14.526L23.9482 3.2501Z"
-                      fill="#D1B89A"
-                      stroke="#875F3B"
-                      strokeWidth="1.5"
-                    />
-                  </svg>
-                </div>
-              ) : mood.label === 'Eco-Friendly' ? (
-                <div className="w-8 h-8">
-                  <svg
-                    viewBox="0 0 40 40"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <path
-                      d="M20.0001 28.3333C20.0001 28.3333 31.6667 25 31.6667 16.6666C31.6667 8.33325 20.0001 1.66659 20.0001 1.66659C20.0001 1.66659 8.33341 8.33325 8.33341 16.6666C8.33341 25 20.0001 28.3333 20.0001 28.3333Z"
-                      fill="#D4EDDA"
-                    />
-                    <path
-                      d="M20 38.3333V27.5M20 27.5C25.8333 27.5 31.6667 24.1667 31.6667 16.6667C31.6667 9.16667 25.8333 5 20 5C14.1667 5 8.33333 9.16667 8.33333 16.6667C8.33333 24.1667 14.1667 27.5 20 27.5ZM16.6667 16.6667C16.6667 18.242 17.158 19.7827 18.0622 21.0667C18.9664 22.3506 20.2391 23.3333 21.6667 23.3333"
-                      stroke="#4CAF50"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </div>
-              ) : mood.label === 'Curious' ? (
-                '🤔'
-              ) : mood.icon ? (
-                React.createElement(mood.icon as React.ElementType, {
-                  className: 'w-8 h-8',
-                })
-              ) : (
-                mood.emoji
-              )}
+      {currentStep === 1 && (
+        <div className="animate-in fade-in">
+            <div className="text-center md:text-left">
+                <h1 className="text-3xl font-bold">How are you feeling?</h1>
+                <p className="text-muted-foreground mt-2">
+                Your mood helps us find the perfect activities for you
+                </p>
             </div>
-            <div className="mt-2 text-sm font-medium">{mood.label}</div>
-          </button>
-        ))}
-      </div>
+            
+            <div className="flex justify-center my-6">
+                <SurpriseMe />
+            </div>
+            <p className="text-center text-sm text-muted-foreground -mt-4 mb-6">
+                Let us find random amazing places near you
+            </p>
 
-      <div className="space-y-2 mt-6">
-        <label htmlFor="mood-description" className="font-semibold text-lg">
-          Or describe your mood
-        </label>
-        <div className="relative">
-          <Textarea
-            id="mood-description"
-            value={moodDescription}
-            onChange={e => setMoodDescription(e.target.value)}
-            placeholder="Tell us more about how you're feeling or what you're looking for..."
-            className="pr-10"
-          />
-          <Mic className="absolute right-3 top-3 h-5 w-5 text-muted-foreground" />
+            <div className="relative my-6">
+                <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-white px-2 text-muted-foreground">
+                    OR CHOOSE YOUR MOOD
+                </span>
+                </div>
+            </div>
+
+            <h3 className="font-semibold text-lg">Pick your mood</h3>
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-4 mt-4">
+                {moods.map(mood => (
+                <button
+                    key={mood.label}
+                    onClick={() => {
+                        setSelectedMood(mood.label.toLowerCase());
+                        nextStep();
+                    }}
+                    className={cn(
+                    'flex flex-col items-center justify-center p-4 rounded-lg border-2 transition-all text-center',
+                    selectedMood === mood.label.toLowerCase()
+                        ? 'border-primary bg-primary/10'
+                        : 'border-transparent bg-gray-100 hover:bg-gray-200'
+                    )}
+                >
+                    <div className="text-3xl mb-2 flex justify-center w-full">
+                    {mood.label === 'Adventurous' ? (
+                        <div className="w-8 h-8">
+                        <svg
+                            viewBox="0 0 40 40"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                        >
+                            <path
+                            d="M23.9482 3.2501C23.9482 3.2501 22.3621 15.1122 17.1896 15.6898C12.0172 16.2674 8.79309 11.0087 8.79309 11.0087L2.81033 13.3449L6.63792 19.3966L2.24137 22.8966L7.75861 26.3966L6.06895 32.5346L11.5862 30.7673L13.9655 36.7501L19.4827 32.8277L24.5172 36.1725L28.3448 29.8363L34.0517 31.9139L33.4828 25.4311L38.0172 21.6208L32.2069 18.5777L30.5172 12.7587L24.5172 14.526L23.9482 3.2501Z"
+                            fill="#D1B89A"
+                            stroke="#875F3B"
+                            strokeWidth="1.5"
+                            />
+                        </svg>
+                        </div>
+                    ) : mood.label === 'Eco-Friendly' ? (
+                        <div className="w-8 h-8">
+                        <svg
+                            viewBox="0 0 40 40"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                        >
+                            <path
+                            d="M20.0001 28.3333C20.0001 28.3333 31.6667 25 31.6667 16.6666C31.6667 8.33325 20.0001 1.66659 20.0001 1.66659C20.0001 1.66659 8.33341 8.33325 8.33341 16.6666C8.33341 25 20.0001 28.3333 20.0001 28.3333Z"
+                            fill="#D4EDDA"
+                            />
+                            <path
+                            d="M20 38.3333V27.5M20 27.5C25.8333 27.5 31.6667 24.1667 31.6667 16.6667C31.6667 9.16667 25.8333 5 20 5C14.1667 5 8.33333 9.16667 8.33333 16.6667C8.33333 24.1667 14.1667 27.5 20 27.5ZM16.6667 16.6667C16.6667 18.242 17.158 19.7827 18.0622 21.0667C18.9664 22.3506 20.2391 23.3333 21.6667 23.3333"
+                            stroke="#4CAF50"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            />
+                        </svg>
+                        </div>
+                    ) : mood.label === 'Curious' ? (
+                        '🤔'
+                    ) : mood.icon ? (
+                        React.createElement(mood.icon as React.ElementType, {
+                        className: 'w-8 h-8',
+                        })
+                    ) : (
+                        mood.emoji
+                    )}
+                    </div>
+                    <div className="mt-2 text-sm font-medium">{mood.label}</div>
+                </button>
+                ))}
+            </div>
+             <div className="space-y-2 mt-6">
+                <label htmlFor="mood-description" className="font-semibold text-lg">
+                Or describe your mood
+                </label>
+                <div className="relative">
+                <Textarea
+                    id="mood-description"
+                    value={moodDescription}
+                    onChange={e => setMoodDescription(e.target.value)}
+                    placeholder="Tell us more about how you're feeling or what you're looking for..."
+                    className="pr-10"
+                />
+                <Mic className="absolute right-3 top-3 h-5 w-5 text-muted-foreground" />
+                </div>
+                 <Button onClick={nextStep} className="mt-4" disabled={!moodDescription}>Next</Button>
+            </div>
         </div>
-      </div>
+      )}
+
+      {currentStep === 2 && (
+        <div className="animate-in fade-in">
+             <div className="text-center md:text-left">
+                <h1 className="text-3xl font-bold">When are you planning your trip?</h1>
+                <p className="text-muted-foreground mt-2">
+                    This will help us find activities available at your preferred time.
+                </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8">
+                {times.map(time => (
+                     <button
+                        key={time.label}
+                        onClick={() => {
+                            setSelectedTime(time.label.toLowerCase());
+                            nextStep();
+                        }}
+                        className={cn(
+                        'flex flex-col items-center justify-center p-8 rounded-lg border-2 transition-all',
+                        selectedTime === time.label.toLowerCase()
+                            ? 'border-primary bg-primary/10'
+                            : 'border-transparent bg-gray-100 hover:bg-gray-200'
+                        )}
+                    >
+                         {React.createElement(time.icon, {
+                            className: 'w-10 h-10 mb-2',
+                         })}
+                        <div className="text-lg font-medium">{time.label}</div>
+                    </button>
+                ))}
+            </div>
+        </div>
+      )}
+
+      {currentStep === 3 && (
+        <div className="animate-in fade-in">
+            <div className="text-center md:text-left">
+                <h1 className="text-3xl font-bold">What's your budget?</h1>
+                <p className="text-muted-foreground mt-2">
+                   This ensures our suggestions are within your spending comfort zone.
+                </p>
+            </div>
+             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8">
+                {budgets.map(budget => (
+                     <button
+                        key={budget.label}
+                        onClick={() => {
+                            setSelectedBudget(budget.label.toLowerCase());
+                            nextStep();
+                        }}
+                        className={cn(
+                        'flex flex-col items-center justify-center p-8 rounded-lg border-2 transition-all',
+                        selectedBudget === budget.label.toLowerCase()
+                            ? 'border-primary bg-primary/10'
+                            : 'border-transparent bg-gray-100 hover:bg-gray-200'
+                        )}
+                    >
+                         <div className="flex">
+                            {Array.from({length: budget.label === 'Low' ? 1 : budget.label === 'Medium' ? 2 : 3}).map((_, i) =>
+                                <DollarSign key={i} className='w-8 h-8 text-green-500' />
+                            )}
+                         </div>
+                        <div className="text-lg font-medium mt-2">{budget.label}</div>
+                    </button>
+                ))}
+            </div>
+        </div>
+      )}
+
+      {currentStep === 4 && (
+        <div className="animate-in fade-in">
+             <div className="text-center md:text-left">
+                <h1 className="text-3xl font-bold">Where are you now?</h1>
+                <p className="text-muted-foreground mt-2">
+                   We need your location to find the best spots nearby.
+                </p>
+            </div>
+            <div className="flex flex-col items-center justify-center text-center mt-12 space-y-4">
+                <MapPin className="h-24 w-24 text-primary" />
+                <p className="max-w-md">To provide you with hyper-personalized and location-aware suggestions, we need to know where you are. Your location data will only be used for this purpose.</p>
+                <Button onClick={handleGetLocation} disabled={isLoading}>
+                    {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Getting Location...</> : <><MapPin className="mr-2" /> Use My Current Location</>}
+                </Button>
+                {error && <p className="text-sm text-destructive mt-2">{error}</p>}
+            </div>
+        </div>
+      )}
+      
+      {currentStep === 5 && (
+        <div className="animate-in fade-in">
+            <div className="text-center">
+                <h1 className="text-3xl font-bold">Ready to Generate?</h1>
+                <p className="text-muted-foreground mt-2">
+                  Let's create your perfect adventure based on your selections.
+                </p>
+            </div>
+
+            <Card className="mt-8 max-w-lg mx-auto">
+                <CardHeader>
+                    <CardTitle>Your Trip Configuration</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <div className="flex justify-between">
+                        <span className="font-semibold">Mood:</span>
+                        <span className="capitalize">{moodDescription || selectedMood}</span>
+                    </div>
+                     <div className="flex justify-between">
+                        <span className="font-semibold">Time:</span>
+                        <span className="capitalize">{selectedTime}</span>
+                    </div>
+                     <div className="flex justify-between">
+                        <span className="font-semibold">Budget:</span>
+                        <span className="capitalize">{selectedBudget}</span>
+                    </div>
+                     <div className="flex justify-between">
+                        <span className="font-semibold">Location:</span>
+                        <span className="text-sm text-muted-foreground">Set</span>
+                    </div>
+                </CardContent>
+            </Card>
+
+            <div className="mt-8 flex justify-center">
+                <Button size="lg" onClick={handleGenerateItinerary} disabled={isLoading}>
+                    {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Generating...</> : <><Wand2 className="mr-2" /> Generate Itinerary</>}
+                </Button>
+            </div>
+            {error && <p className="text-sm text-destructive mt-4 text-center">{error}</p>}
+        </div>
+      )}
+      </>
+        )}
     </div>
   );
 }
+
+    

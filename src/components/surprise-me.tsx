@@ -1,7 +1,8 @@
+
 'use client';
 
 import React, { useState } from 'react';
-import { Gift, Leaf, Loader2, MapPin, Star, X } from 'lucide-react';
+import { Gift, Leaf, Loader2, MapPin, Star, X, Sparkles } from 'lucide-react';
 import { surpriseMe, SurpriseMeOutput } from '@/ai/flows/surprise-me-mode-location-based-suggestions';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
@@ -68,8 +69,12 @@ export function SurpriseMe() {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button>
-          <Gift className="mr-2 h-4 w-4" /> Surprise Me!
+        <Button
+          variant="default"
+          className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-8 py-6 rounded-xl shadow-lg"
+        >
+          <Sparkles className="mr-2 h-5 w-5" />
+          Surprise Me!
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px]">
@@ -150,3 +155,6 @@ export function SurpriseMe() {
     </Dialog>
   );
 }
+
+
+    
