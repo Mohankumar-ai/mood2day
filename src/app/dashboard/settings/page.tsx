@@ -25,13 +25,13 @@ export default function SettingsPage() {
       
        <Card>
         <CardHeader>
-          <CardTitle>Preferences</CardTitle>
-          <CardDescription>Help us personalize your suggestions (Coming Soon).</CardDescription>
+          <CardTitle>Profile</CardTitle>
+          <CardDescription>Update your personal information.</CardDescription>
         </CardHeader>
-        <CardContent className="opacity-50 pointer-events-none">
+         <CardContent>
           {/* Placeholder for future preferences form */}
            <div className="space-y-4">
-              <Label>Favorite food, beverages, activities...</Label>
+              <Label>Profile settings will be available soon.</Label>
            </div>
         </CardContent>
       </Card>
