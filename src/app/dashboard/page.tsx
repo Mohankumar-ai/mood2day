@@ -89,11 +89,12 @@ export default function DashboardPage() {
   const { toast } = useToast();
 
   // Form State
-  const [selectedMood, setSelectedMood] = useState<string | null>('adventurous');
+  const [selectedMood, setSelectedMood] = useState<string | null>(null);
   const [moodDescription, setMoodDescription] = useState('');
   const [selectedDuration, setSelectedDuration] = useState<string | null>(null);
   const [selectedFlexibility, setSelectedFlexibility] = useState<string | null>(null);
   const [location, setLocation] = useState<{ latitude: number, longitude: number } | null>(null);
+  const [budget, setBudget] = useState<string>('medium');
 
   const totalSteps = 4;
   const progress = (currentStep / totalSteps) * 100;
@@ -148,26 +149,30 @@ export default function DashboardPage() {
   };
 
   const handleGenerateItinerary = async () => {
-    if (!selectedMood || !selectedDuration || !location) {
-        setError("Please complete all previous steps.");
-        toast({
-            title: "Missing Information",
-            description: "Please make sure you've selected a mood, duration, and location.",
-            variant: "destructive"
-        })
+    if (!selectedMood && !moodDescription) {
+        toast({ title: "Please select a mood.", variant: "destructive" });
         return;
     }
+    if (!selectedDuration) {
+        toast({ title: "Please select a duration.", variant: "destructive" });
+        return;
+    }
+     if (!location) {
+        toast({ title: "Please provide a location.", variant: "destructive" });
+        return;
+    }
+
     setIsLoading(true);
     setError(null);
     setItinerary(null);
 
     try {
         const result = await generateCreativeItinerary({
-            mood: moodDescription || selectedMood,
+            mood: moodDescription || selectedMood!,
             latitude: location.latitude,
             longitude: location.longitude,
-            time: selectedDuration, // Using duration as 'time' for the AI
-            budget: 'medium', // Using a default budget for now
+            time: selectedDuration,
+            budget: budget,
         });
         setItinerary(result);
         setCurrentStep(totalSteps + 1); // Go to results view
@@ -187,12 +192,13 @@ export default function DashboardPage() {
   const startOver = () => {
     setCurrentStep(1);
     setItinerary(null);
-    setSelectedMood('adventurous');
+    setSelectedMood(null);
     setMoodDescription('');
     setSelectedDuration(null);
     setSelectedFlexibility(null);
     setLocation(null);
     setError(null);
+    setBudget('medium');
   }
 
   return (
@@ -256,10 +262,7 @@ export default function DashboardPage() {
                 {moods.map(mood => (
                 <button
                     key={mood.label}
-                    onClick={() => {
-                        setSelectedMood(mood.label.toLowerCase());
-                        nextStep();
-                    }}
+                    onClick={() => setSelectedMood(mood.label.toLowerCase())}
                     className={cn(
                     'flex flex-col items-center justify-center p-4 rounded-lg border-2 transition-all text-center',
                     selectedMood === mood.label.toLowerCase()
@@ -325,13 +328,18 @@ export default function DashboardPage() {
                 <Textarea
                     id="mood-description"
                     value={moodDescription}
-                    onChange={e => setMoodDescription(e.target.value)}
+                    onChange={e => {
+                        setMoodDescription(e.target.value)
+                        if(e.target.value) setSelectedMood(null);
+                    }}
                     placeholder="Tell us more about how you're feeling or what you're looking for..."
                     className="pr-10"
                 />
                 <Mic className="absolute right-3 top-3 h-5 w-5 text-muted-foreground" />
                 </div>
-                 <Button onClick={nextStep} className="mt-4" disabled={!moodDescription}>Next</Button>
+            </div>
+            <div className="mt-8 flex justify-end">
+                <Button onClick={nextStep} disabled={!selectedMood && !moodDescription}>Next <ArrowLeft className="transform rotate-180 ml-2"/></Button>
             </div>
         </div>
       )}
@@ -340,11 +348,11 @@ export default function DashboardPage() {
         <div className="animate-in fade-in">
              <div className="text-center md:text-left">
                  <div className="flex items-center gap-2 mb-2">
-                    <Sun className="w-6 h-6 text-primary" />
-                    <h1 className="text-3xl font-bold">Multi-Day Trips</h1>
+                    <Calendar className="w-6 h-6 text-primary" />
+                    <h1 className="text-3xl font-bold">Trip Duration & Flexibility</h1>
                  </div>
                 <p className="text-muted-foreground mt-2">
-                    Select the duration of your adventure.
+                    Select the duration and flexibility of your adventure.
                 </p>
             </div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8">
@@ -405,18 +413,53 @@ export default function DashboardPage() {
       {currentStep === 3 && (
         <div className="animate-in fade-in">
              <div className="text-center md:text-left">
-                <h1 className="text-3xl font-bold">Where are you now?</h1>
+                <h1 className="text-3xl font-bold">Where and when?</h1>
                 <p className="text-muted-foreground mt-2">
-                   We need your location to find the best spots nearby.
+                   Let's get your location and budget details.
                 </p>
             </div>
-            <div className="flex flex-col items-center justify-center text-center mt-12 space-y-4">
-                <MapPin className="h-24 w-24 text-primary" />
-                <p className="max-w-md">To provide you with hyper-personalized and location-aware suggestions, we need to know where you are. Your location data will only be used for this purpose.</p>
-                <Button onClick={handleGetLocation} disabled={isLoading}>
-                    {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Getting Location...</> : <><MapPin className="mr-2" /> Use My Current Location</>}
-                </Button>
-                {error && <p className="text-sm text-destructive mt-2">{error}</p>}
+            <div className="grid md:grid-cols-2 gap-8 mt-8">
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2"><MapPin className="text-primary"/> Location</CardTitle>
+                        <CardDescription>We need your location to find the best spots nearby.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                         <Button onClick={handleGetLocation} disabled={isLoading || !!location}>
+                            {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Getting Location...</> : location ? 'Location Set!' : 'Use My Current Location'}
+                        </Button>
+                        {error && <p className="text-sm text-destructive mt-2">{error}</p>}
+                    </CardContent>
+                </Card>
+                 <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2"><DollarSign className="text-primary"/> Budget</CardTitle>
+                        <CardDescription>How much are you planning to spend?</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                         <RadioGroup 
+                            defaultValue={budget}
+                            onValueChange={setBudget} 
+                            className="space-y-2"
+                        >
+                            <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="low" id="low" />
+                                <Label htmlFor="low">Low ($)</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="medium" id="medium" />
+                                <Label htmlFor="medium">Medium ($$)</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="high" id="high" />
+                                <Label htmlFor="high">High ($$$)</Label>
+                            </div>
+                        </RadioGroup>
+                    </CardContent>
+                </Card>
+            </div>
+            <div className="mt-8 flex justify-end">
+                <Button onClick={nextStep} disabled={!location}>Next <ArrowLeft className="transform rotate-180 ml-2"/></Button>
             </div>
         </div>
       )}
@@ -451,6 +494,10 @@ export default function DashboardPage() {
                         <span className="font-semibold">Location:</span>
                         <span className="text-sm text-muted-foreground">Set</span>
                     </div>
+                     <div className="flex justify-between">
+                        <span className="font-semibold">Budget:</span>
+                        <span className="capitalize">{budget}</span>
+                    </div>
                 </CardContent>
             </Card>
 
@@ -467,7 +514,5 @@ export default function DashboardPage() {
     </div>
   );
 }
-
-    
 
     
