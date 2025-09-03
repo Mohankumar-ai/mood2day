@@ -32,6 +32,10 @@ import {
   Loader2,
   Calendar,
   Clock,
+  Wand2,
+  Paintbrush,
+  User,
+  Crown,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -45,11 +49,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
-import { Wand2 } from 'lucide-react';
-import { Paintbrush } from 'lucide-react';
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Label } from "@/components/ui/label"
-
+import { Input } from '@/components/ui/input';
 
 const moods = [
   { emoji: '😊', label: 'Happy', icon: Smile },
@@ -63,22 +65,14 @@ const moods = [
   { emoji: '🌿', label: 'Eco-Friendly', icon: 'eco-friendly' },
 ];
 
-const durations = [
-    { title: "1 Day", subtitle: "Day trip adventure", days: "1 day" },
-    { title: "Weekend (2 Days)", subtitle: "Short getaway", days: "2 days" },
-    { title: "3 Days", subtitle: "Extended exploration", days: "3 days" },
-    { title: "5 Days", subtitle: "Work week escape", days: "5 days" },
-    { title: "1 Week", subtitle: "Full vacation", days: "7 days" },
-    { title: "2 Weeks", subtitle: "Extended vacation", days: "14 days" },
-    { title: "3 Weeks", subtitle: "Long adventure", days: "21 days" },
-    { title: "1 Month", subtitle: "Extended travel", days: "30 days" },
-];
-
-const flexibilities = [
-    { id: "exact", title: "Exact timing", description: "Stick to the schedule" },
-    { id: "flexible", title: "Flexible (+/- 30 mins)", description: "Some wiggle room" },
-    { id: "very-flexible", title: "Very flexible", description: "Go with the flow" },
-];
+const budgetOptions = [
+    { id: 'backpacker', icon: User, title: 'Backpacker', range: '$20-50/day', description: 'Street food, hostels, public transport', details: 'Food: $10-15・Activities: $5-10・Transport: $5-15' },
+    { id: 'budget', icon: User, title: 'Budget Traveler', range: '$50-100/day', description: 'Local eateries, budget hotels, mixed transport', details: 'Food: $20-30・Activities: $15-25・Transport: $10-25' },
+    { id: 'mid-range', icon: User, title: 'Mid-Range Explorer', range: '$100-200/day', description: 'Good restaurants, nice hotels, comfortable travel', details: 'Food: $40-60・Activities: $30-50・Transport: $20-40' },
+    { id: 'comfort', icon: User, title: 'Comfort Seeker', range: '$200-400/day', description: 'Fine dining, quality hotels, premium experiences', details: 'Food: $80-120・Activities: $60-100・Transport: $40-80' },
+    { id: 'luxury', icon: Crown, title: 'Luxury Traveler', range: '$400-800/day', description: 'Michelin restaurants, luxury hotels, private transport', details: 'Food: $150-250・Activities: $100-200・Transport: $80-150' },
+    { id: 'ultra-luxury', icon: Crown, title: 'Ultra Luxury', range: '$800+/day', description: 'The finest experiences money can buy', details: 'Sky\'s the limit for premium everything' },
+]
 
 export default function DashboardPage() {
   const [currentStep, setCurrentStep] = useState(1);
@@ -91,10 +85,10 @@ export default function DashboardPage() {
   // Form State
   const [selectedMood, setSelectedMood] = useState<string | null>(null);
   const [moodDescription, setMoodDescription] = useState('');
-  const [selectedDuration, setSelectedDuration] = useState<string | null>(null);
-  const [selectedFlexibility, setSelectedFlexibility] = useState<string | null>(null);
   const [location, setLocation] = useState<{ latitude: number, longitude: number } | null>(null);
-  const [budget, setBudget] = useState<string>('medium');
+  const [selectedBudget, setSelectedBudget] = useState<string | null>(null);
+  const [time, setTime] = useState<string>('afternoon');
+
 
   const totalSteps = 4;
   const progress = (currentStep / totalSteps) * 100;
@@ -149,16 +143,8 @@ export default function DashboardPage() {
   };
 
   const handleGenerateItinerary = async () => {
-    if (!selectedMood && !moodDescription) {
-        toast({ title: "Please select a mood.", variant: "destructive" });
-        return;
-    }
-    if (!selectedDuration) {
-        toast({ title: "Please select a duration.", variant: "destructive" });
-        return;
-    }
-     if (!location) {
-        toast({ title: "Please provide a location.", variant: "destructive" });
+    if ((!selectedMood && !moodDescription) || !location || !selectedBudget || !time) {
+        toast({ title: "Please complete all steps.", variant: "destructive" });
         return;
     }
 
@@ -171,8 +157,8 @@ export default function DashboardPage() {
             mood: moodDescription || selectedMood!,
             latitude: location.latitude,
             longitude: location.longitude,
-            time: selectedDuration,
-            budget: budget,
+            time: time,
+            budget: selectedBudget,
         });
         setItinerary(result);
         setCurrentStep(totalSteps + 1); // Go to results view
@@ -194,11 +180,10 @@ export default function DashboardPage() {
     setItinerary(null);
     setSelectedMood(null);
     setMoodDescription('');
-    setSelectedDuration(null);
-    setSelectedFlexibility(null);
     setLocation(null);
+    setSelectedBudget(null);
+    setTime('afternoon');
     setError(null);
-    setBudget('medium');
   }
 
   return (
@@ -347,78 +332,12 @@ export default function DashboardPage() {
       {currentStep === 2 && (
         <div className="animate-in fade-in">
              <div className="text-center md:text-left">
-                 <div className="flex items-center gap-2 mb-2">
-                    <Calendar className="w-6 h-6 text-primary" />
-                    <h1 className="text-3xl font-bold">Trip Duration & Flexibility</h1>
-                 </div>
+                <h1 className="text-3xl font-bold">Where to?</h1>
                 <p className="text-muted-foreground mt-2">
-                    Select the duration and flexibility of your adventure.
+                   Let's get your location for the adventure.
                 </p>
             </div>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8">
-                {durations.map(duration => (
-                     <button
-                        key={duration.title}
-                        onClick={() => {
-                            setSelectedDuration(duration.title);
-                        }}
-                        className={cn(
-                        'p-4 rounded-lg border-2 transition-all text-left space-y-1',
-                        selectedDuration === duration.title
-                            ? 'border-primary bg-primary/10'
-                            : 'border-gray-200 bg-white hover:border-primary/50'
-                        )}
-                    >
-                        <div className="flex justify-between items-center">
-                            <h3 className="font-semibold">{duration.title}</h3>
-                            <span className="text-xs bg-gray-200 text-gray-700 px-2 py-1 rounded-full">{duration.days}</span>
-                        </div>
-                        <p className="text-sm text-muted-foreground">{duration.subtitle}</p>
-                    </button>
-                ))}
-            </div>
-
-            <h2 className="font-semibold text-lg mt-8 mb-4">Schedule flexibility</h2>
-            <RadioGroup 
-                defaultValue={selectedFlexibility || undefined}
-                onValueChange={(value) => setSelectedFlexibility(value)} 
-                className="space-y-4"
-            >
-                {flexibilities.map(flex => (
-                    <Label
-                        key={flex.id}
-                        htmlFor={flex.id}
-                        className={cn(
-                        'flex items-center justify-between p-4 rounded-lg border-2 cursor-pointer transition-all',
-                         selectedFlexibility === flex.id
-                            ? 'border-primary bg-primary/10'
-                            : 'border-gray-200 bg-white'
-                        )}
-                    >
-                        <div>
-                            <h3 className="font-semibold">{flex.title}</h3>
-                            <p className="text-sm text-muted-foreground">{flex.description}</p>
-                        </div>
-                        <RadioGroupItem value={flex.id} id={flex.id} />
-                    </Label>
-                ))}
-            </RadioGroup>
-            
-            <div className="mt-8 flex justify-end">
-                <Button onClick={nextStep} disabled={!selectedDuration || !selectedFlexibility}>Next <ArrowLeft className="transform rotate-180 ml-2"/></Button>
-            </div>
-        </div>
-      )}
-
-      {currentStep === 3 && (
-        <div className="animate-in fade-in">
-             <div className="text-center md:text-left">
-                <h1 className="text-3xl font-bold">Where and when?</h1>
-                <p className="text-muted-foreground mt-2">
-                   Let's get your location and budget details.
-                </p>
-            </div>
-            <div className="grid md:grid-cols-2 gap-8 mt-8">
+            <div className="mt-8 max-w-md mx-auto">
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2"><MapPin className="text-primary"/> Location</CardTitle>
@@ -426,80 +345,114 @@ export default function DashboardPage() {
                     </CardHeader>
                     <CardContent>
                          <Button onClick={handleGetLocation} disabled={isLoading || !!location}>
-                            {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Getting Location...</> : location ? 'Location Set!' : 'Use My Current Location'}
+                            {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Getting Location...</> : location ? 'Location Set! Continue...' : 'Use My Current Location'}
                         </Button>
                         {error && <p className="text-sm text-destructive mt-2">{error}</p>}
                     </CardContent>
                 </Card>
-                 <Card>
+            </div>
+        </div>
+      )}
+
+      {currentStep === 3 && (
+        <div className="animate-in fade-in">
+             <div className="text-center md:text-left">
+                <h1 className="text-3xl font-bold">What's your budget?</h1>
+                <p className="text-muted-foreground mt-2">
+                   Choose a style or set a custom daily budget.
+                </p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-8">
+                {budgetOptions.map(option => (
+                     <button
+                        key={option.id}
+                        onClick={() => {
+                            setSelectedBudget(option.id);
+                        }}
+                        className={cn(
+                        'p-4 rounded-lg border-2 transition-all text-left space-y-1',
+                        selectedBudget === option.id
+                            ? 'border-primary bg-primary/10'
+                            : 'border-gray-200 bg-white hover:border-primary/50'
+                        )}
+                    >
+                        <div className="flex justify-between items-start">
+                             <div className="flex items-center gap-3">
+                                <option.icon className="w-6 h-6 text-primary" />
+                                <h3 className="font-semibold">{option.title}</h3>
+                             </div>
+                            <span className="text-xs bg-gray-200 text-gray-700 px-2 py-1 rounded-full">{option.range}</span>
+                        </div>
+                        <p className="text-sm text-muted-foreground">{option.description}</p>
+                        <p className="text-xs text-muted-foreground pt-2">{option.details}</p>
+                    </button>
+                ))}
+            </div>
+
+            <div className="relative my-6">
+                <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-white px-2 text-muted-foreground">
+                    OR SET A CUSTOM DAILY BUDGET
+                </span>
+                </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-lg mx-auto">
+                <div className="space-y-2">
+                    <Label htmlFor="min-budget">Minimum Daily Budget ($)</Label>
+                    <Input id="min-budget" type="number" placeholder="0" />
+                </div>
+                 <div className="space-y-2">
+                    <Label htmlFor="max-budget">Maximum Daily Budget ($)</Label>
+                    <Input id="max-budget" type="number" placeholder="No limit" />
+                </div>
+            </div>
+            
+            <div className="mt-8 flex justify-end">
+                <Button onClick={nextStep} disabled={!selectedBudget}>Continue to Timing</Button>
+            </div>
+        </div>
+      )}
+      
+       {currentStep === 4 && (
+        <div className="animate-in fade-in">
+             <div className="text-center md:text-left">
+                <h1 className="text-3xl font-bold">When are you going?</h1>
+                <p className="text-muted-foreground mt-2">
+                   Select a time of day for your adventure.
+                </p>
+            </div>
+            <div className="mt-8 max-w-md mx-auto">
+                <Card>
                     <CardHeader>
-                        <CardTitle className="flex items-center gap-2"><DollarSign className="text-primary"/> Budget</CardTitle>
-                        <CardDescription>How much are you planning to spend?</CardDescription>
+                        <CardTitle className="flex items-center gap-2"><Clock className="text-primary"/> Time of Day</CardTitle>
+                        <CardDescription>When would you like your activities to take place?</CardDescription>
                     </CardHeader>
                     <CardContent>
                          <RadioGroup 
-                            defaultValue={budget}
-                            onValueChange={setBudget} 
+                            defaultValue={time}
+                            onValueChange={setTime} 
                             className="space-y-2"
                         >
                             <div className="flex items-center space-x-2">
-                                <RadioGroupItem value="low" id="low" />
-                                <Label htmlFor="low">Low ($)</Label>
+                                <RadioGroupItem value="morning" id="morning" />
+                                <Label htmlFor="morning" className="flex items-center gap-2"><Sun className="w-4 h-4"/> Morning</Label>
                             </div>
                             <div className="flex items-center space-x-2">
-                                <RadioGroupItem value="medium" id="medium" />
-                                <Label htmlFor="medium">Medium ($$)</Label>
+                                <RadioGroupItem value="afternoon" id="afternoon" />
+                                <Label htmlFor="afternoon" className="flex items-center gap-2"><Sunset className="w-4 h-4"/> Afternoon</Label>
                             </div>
                             <div className="flex items-center space-x-2">
-                                <RadioGroupItem value="high" id="high" />
-                                <Label htmlFor="high">High ($$$)</Label>
+                                <RadioGroupItem value="evening" id="evening" />
+                                <Label htmlFor="evening" className="flex items-center gap-2"><Moon className="w-4 h-4"/> Evening</Label>
                             </div>
                         </RadioGroup>
                     </CardContent>
                 </Card>
             </div>
-            <div className="mt-8 flex justify-end">
-                <Button onClick={nextStep} disabled={!location}>Next <ArrowLeft className="transform rotate-180 ml-2"/></Button>
-            </div>
-        </div>
-      )}
-      
-      {currentStep === 4 && (
-        <div className="animate-in fade-in">
-            <div className="text-center">
-                <h1 className="text-3xl font-bold">Ready to Generate?</h1>
-                <p className="text-muted-foreground mt-2">
-                  Let's create your perfect adventure based on your selections.
-                </p>
-            </div>
-
-            <Card className="mt-8 max-w-lg mx-auto">
-                <CardHeader>
-                    <CardTitle>Your Trip Configuration</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <div className="flex justify-between">
-                        <span className="font-semibold">Mood:</span>
-                        <span className="capitalize">{moodDescription || selectedMood}</span>
-                    </div>
-                     <div className="flex justify-between">
-                        <span className="font-semibold">Duration:</span>
-                        <span className="capitalize">{selectedDuration}</span>
-                    </div>
-                     <div className="flex justify-between">
-                        <span className="font-semibold">Flexibility:</span>
-                        <span className="capitalize">{selectedFlexibility}</span>
-                    </div>
-                     <div className="flex justify-between">
-                        <span className="font-semibold">Location:</span>
-                        <span className="text-sm text-muted-foreground">Set</span>
-                    </div>
-                     <div className="flex justify-between">
-                        <span className="font-semibold">Budget:</span>
-                        <span className="capitalize">{budget}</span>
-                    </div>
-                </CardContent>
-            </Card>
 
             <div className="mt-8 flex justify-center">
                 <Button size="lg" onClick={handleGenerateItinerary} disabled={isLoading}>
@@ -514,5 +467,3 @@ export default function DashboardPage() {
     </div>
   );
 }
-
-    
