@@ -56,7 +56,7 @@ const prompt = ai.definePrompt({
   Time: {{{time}}}
   Budget: {{{budget}}}
 
-  Generate 2-3 creative activity suggestions. For each activity, provide a title, a compelling description, timing, and other relevant details like ratings or cost. If an activity is eco-friendly (like a park, walking tour, etc.), mark it as such.
+  Generate 3-5 creative activity suggestions. For each activity, provide a title, a compelling description, timing, and other relevant details like ratings or cost. If an activity is eco-friendly (like a park, walking tour, etc.), mark it as such.
 `,
 });
 
