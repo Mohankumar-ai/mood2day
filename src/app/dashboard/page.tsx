@@ -30,6 +30,8 @@ import {
   Sunset,
   DollarSign,
   Loader2,
+  Calendar,
+  Clock,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -45,6 +47,9 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { Wand2 } from 'lucide-react';
 import { Paintbrush } from 'lucide-react';
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Label } from "@/components/ui/label"
+
 
 const moods = [
   { emoji: '😊', label: 'Happy', icon: Smile },
@@ -58,17 +63,22 @@ const moods = [
   { emoji: '🌿', label: 'Eco-Friendly', icon: 'eco-friendly' },
 ];
 
-const times = [
-    { label: 'Morning', icon: Sun },
-    { label: 'Afternoon', icon: Sunset },
-    { label: 'Evening', icon: Moon },
-]
+const durations = [
+    { title: "1 Day", subtitle: "Day trip adventure", days: "1 day" },
+    { title: "Weekend (2 Days)", subtitle: "Short getaway", days: "2 days" },
+    { title: "3 Days", subtitle: "Extended exploration", days: "3 days" },
+    { title: "5 Days", subtitle: "Work week escape", days: "5 days" },
+    { title: "1 Week", subtitle: "Full vacation", days: "7 days" },
+    { title: "2 Weeks", subtitle: "Extended vacation", days: "14 days" },
+    { title: "3 Weeks", subtitle: "Long adventure", days: "21 days" },
+    { title: "1 Month", subtitle: "Extended travel", days: "30 days" },
+];
 
-const budgets = [
-    { label: 'Low', icon: DollarSign },
-    { label: 'Medium', icon: DollarSign },
-    { label: 'High', icon: DollarSign },
-]
+const flexibilities = [
+    { id: "exact", title: "Exact timing", description: "Stick to the schedule" },
+    { id: "flexible", title: "Flexible (+/- 30 mins)", description: "Some wiggle room" },
+    { id: "very-flexible", title: "Very flexible", description: "Go with the flow" },
+];
 
 export default function DashboardPage() {
   const [currentStep, setCurrentStep] = useState(1);
@@ -81,11 +91,11 @@ export default function DashboardPage() {
   // Form State
   const [selectedMood, setSelectedMood] = useState<string | null>('adventurous');
   const [moodDescription, setMoodDescription] = useState('');
-  const [selectedTime, setSelectedTime] = useState<string | null>(null);
-  const [selectedBudget, setSelectedBudget] = useState<string | null>(null);
+  const [selectedDuration, setSelectedDuration] = useState<string | null>(null);
+  const [selectedFlexibility, setSelectedFlexibility] = useState<string | null>(null);
   const [location, setLocation] = useState<{ latitude: number, longitude: number } | null>(null);
 
-  const totalSteps = 5;
+  const totalSteps = 4;
   const progress = (currentStep / totalSteps) * 100;
 
   const nextStep = () => {
@@ -138,11 +148,11 @@ export default function DashboardPage() {
   };
 
   const handleGenerateItinerary = async () => {
-    if (!selectedMood || !selectedTime || !selectedBudget || !location) {
+    if (!selectedMood || !selectedDuration || !location) {
         setError("Please complete all previous steps.");
         toast({
             title: "Missing Information",
-            description: "Please make sure you've selected a mood, time, budget, and location.",
+            description: "Please make sure you've selected a mood, duration, and location.",
             variant: "destructive"
         })
         return;
@@ -156,8 +166,8 @@ export default function DashboardPage() {
             mood: moodDescription || selectedMood,
             latitude: location.latitude,
             longitude: location.longitude,
-            time: selectedTime,
-            budget: selectedBudget,
+            time: selectedDuration, // Using duration as 'time' for the AI
+            budget: 'medium', // Using a default budget for now
         });
         setItinerary(result);
         setCurrentStep(totalSteps + 1); // Go to results view
@@ -179,8 +189,8 @@ export default function DashboardPage() {
     setItinerary(null);
     setSelectedMood('adventurous');
     setMoodDescription('');
-    setSelectedTime(null);
-    setSelectedBudget(null);
+    setSelectedDuration(null);
+    setSelectedFlexibility(null);
     setLocation(null);
     setError(null);
   }
@@ -329,72 +339,70 @@ export default function DashboardPage() {
       {currentStep === 2 && (
         <div className="animate-in fade-in">
              <div className="text-center md:text-left">
-                <h1 className="text-3xl font-bold">When are you planning your trip?</h1>
+                 <div className="flex items-center gap-2 mb-2">
+                    <Sun className="w-6 h-6 text-primary" />
+                    <h1 className="text-3xl font-bold">Multi-Day Trips</h1>
+                 </div>
                 <p className="text-muted-foreground mt-2">
-                    This will help us find activities available at your preferred time.
+                    Select the duration of your adventure.
                 </p>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8">
-                {times.map(time => (
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8">
+                {durations.map(duration => (
                      <button
-                        key={time.label}
+                        key={duration.title}
                         onClick={() => {
-                            setSelectedTime(time.label.toLowerCase());
-                            nextStep();
+                            setSelectedDuration(duration.title);
                         }}
                         className={cn(
-                        'flex flex-col items-center justify-center p-8 rounded-lg border-2 transition-all',
-                        selectedTime === time.label.toLowerCase()
+                        'p-4 rounded-lg border-2 transition-all text-left space-y-1',
+                        selectedDuration === duration.title
                             ? 'border-primary bg-primary/10'
-                            : 'border-transparent bg-gray-100 hover:bg-gray-200'
+                            : 'border-gray-200 bg-white hover:border-primary/50'
                         )}
                     >
-                         {React.createElement(time.icon, {
-                            className: 'w-10 h-10 mb-2',
-                         })}
-                        <div className="text-lg font-medium">{time.label}</div>
+                        <div className="flex justify-between items-center">
+                            <h3 className="font-semibold">{duration.title}</h3>
+                            <span className="text-xs bg-gray-200 text-gray-700 px-2 py-1 rounded-full">{duration.days}</span>
+                        </div>
+                        <p className="text-sm text-muted-foreground">{duration.subtitle}</p>
                     </button>
                 ))}
+            </div>
+
+            <h2 className="font-semibold text-lg mt-8 mb-4">Schedule flexibility</h2>
+            <RadioGroup 
+                defaultValue={selectedFlexibility || undefined}
+                onValueChange={(value) => setSelectedFlexibility(value)} 
+                className="space-y-4"
+            >
+                {flexibilities.map(flex => (
+                    <Label
+                        key={flex.id}
+                        htmlFor={flex.id}
+                        className={cn(
+                        'flex items-center justify-between p-4 rounded-lg border-2 cursor-pointer transition-all',
+                         selectedFlexibility === flex.id
+                            ? 'border-primary bg-primary/10'
+                            : 'border-gray-200 bg-white'
+                        )}
+                    >
+                        <div>
+                            <h3 className="font-semibold">{flex.title}</h3>
+                            <p className="text-sm text-muted-foreground">{flex.description}</p>
+                        </div>
+                        <RadioGroupItem value={flex.id} id={flex.id} />
+                    </Label>
+                ))}
+            </RadioGroup>
+            
+            <div className="mt-8 flex justify-end">
+                <Button onClick={nextStep} disabled={!selectedDuration || !selectedFlexibility}>Next <ArrowLeft className="transform rotate-180 ml-2"/></Button>
             </div>
         </div>
       )}
 
       {currentStep === 3 && (
-        <div className="animate-in fade-in">
-            <div className="text-center md:text-left">
-                <h1 className="text-3xl font-bold">What's your budget?</h1>
-                <p className="text-muted-foreground mt-2">
-                   This ensures our suggestions are within your spending comfort zone.
-                </p>
-            </div>
-             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8">
-                {budgets.map(budget => (
-                     <button
-                        key={budget.label}
-                        onClick={() => {
-                            setSelectedBudget(budget.label.toLowerCase());
-                            nextStep();
-                        }}
-                        className={cn(
-                        'flex flex-col items-center justify-center p-8 rounded-lg border-2 transition-all',
-                        selectedBudget === budget.label.toLowerCase()
-                            ? 'border-primary bg-primary/10'
-                            : 'border-transparent bg-gray-100 hover:bg-gray-200'
-                        )}
-                    >
-                         <div className="flex">
-                            {Array.from({length: budget.label === 'Low' ? 1 : budget.label === 'Medium' ? 2 : 3}).map((_, i) =>
-                                <DollarSign key={i} className='w-8 h-8 text-green-500' />
-                            )}
-                         </div>
-                        <div className="text-lg font-medium mt-2">{budget.label}</div>
-                    </button>
-                ))}
-            </div>
-        </div>
-      )}
-
-      {currentStep === 4 && (
         <div className="animate-in fade-in">
              <div className="text-center md:text-left">
                 <h1 className="text-3xl font-bold">Where are you now?</h1>
@@ -413,7 +421,7 @@ export default function DashboardPage() {
         </div>
       )}
       
-      {currentStep === 5 && (
+      {currentStep === 4 && (
         <div className="animate-in fade-in">
             <div className="text-center">
                 <h1 className="text-3xl font-bold">Ready to Generate?</h1>
@@ -432,12 +440,12 @@ export default function DashboardPage() {
                         <span className="capitalize">{moodDescription || selectedMood}</span>
                     </div>
                      <div className="flex justify-between">
-                        <span className="font-semibold">Time:</span>
-                        <span className="capitalize">{selectedTime}</span>
+                        <span className="font-semibold">Duration:</span>
+                        <span className="capitalize">{selectedDuration}</span>
                     </div>
                      <div className="flex justify-between">
-                        <span className="font-semibold">Budget:</span>
-                        <span className="capitalize">{selectedBudget}</span>
+                        <span className="font-semibold">Flexibility:</span>
+                        <span className="capitalize">{selectedFlexibility}</span>
                     </div>
                      <div className="flex justify-between">
                         <span className="font-semibold">Location:</span>
@@ -459,5 +467,7 @@ export default function DashboardPage() {
     </div>
   );
 }
+
+    
 
     
