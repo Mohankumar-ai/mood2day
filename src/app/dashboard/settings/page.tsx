@@ -22,19 +22,6 @@ export default function SettingsPage() {
           </div>
         </CardContent>
       </Card>
-      
-       <Card>
-        <CardHeader>
-          <CardTitle>Profile</CardTitle>
-          <CardDescription>Update your personal information.</CardDescription>
-        </CardHeader>
-         <CardContent>
-          {/* Placeholder for future preferences form */}
-           <div className="space-y-4">
-              <Label>Profile settings will be available soon.</Label>
-           </div>
-        </CardContent>
-      </Card>
     </div>
   );
 }
