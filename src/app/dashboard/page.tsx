@@ -13,25 +13,19 @@ import {
   Bot,
   MapPin,
   Smile,
-  Frown,
-  Meh,
   PartyPopper,
-  Briefcase,
   Coffee,
   Sparkles,
   Utensils,
   Leaf,
   Plus,
-  BookOpen,
   Mic,
   ArrowLeft,
   Sun,
-  Moon,
-  Sunset,
+  Clock,
   DollarSign,
   Loader2,
   Calendar,
-  Clock,
   Wand2,
   Paintbrush,
   User,
@@ -50,7 +44,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Label } from "@/components/ui/label"
 import { Input } from '@/components/ui/input';
 import { format } from "date-fns"
@@ -113,6 +106,8 @@ export default function DashboardPage() {
   const [moodDescription, setMoodDescription] = useState('');
   const [location, setLocation] = useState<{ latitude: number, longitude: number } | null>(null);
   const [selectedBudget, setSelectedBudget] = useState<string | null>(null);
+  const [minBudget, setMinBudget] = useState('');
+  const [maxBudget, setMaxBudget] = useState('');
   const [time, setTime] = useState<string | null>(null);
   const [date, setDate] = React.useState<Date | undefined>(new Date())
   const [startTime, setStartTime] = useState("")
@@ -170,7 +165,7 @@ export default function DashboardPage() {
   };
 
   const handleGenerateItinerary = async () => {
-    if ((!selectedMood && !moodDescription) || !location || !selectedBudget || !time) {
+    if ((!selectedMood && !moodDescription) || !location || (!selectedBudget && !minBudget && !maxBudget) || !time) {
         toast({ title: "Please complete all steps.", variant: "destructive" });
         return;
     }
@@ -188,12 +183,19 @@ export default function DashboardPage() {
             finalTime = `${finalTime} starting at ${startTime}`
         }
 
+        let budget;
+        if (minBudget || maxBudget) {
+            budget = `custom, from ₹${minBudget || '0'} to ₹${maxBudget || 'any'}`;
+        } else {
+            budget = selectedBudget!;
+        }
+
         const result = await generateCreativeItinerary({
             mood: moodDescription || selectedMood!,
             latitude: location.latitude,
             longitude: location.longitude,
             time: finalTime,
-            budget: selectedBudget,
+            budget: budget,
         });
         setItinerary(result);
         setCurrentStep(totalSteps + 1); // Go to results view
@@ -217,6 +219,8 @@ export default function DashboardPage() {
     setMoodDescription('');
     setLocation(null);
     setSelectedBudget(null);
+    setMinBudget('');
+    setMaxBudget('');
     setTime(null);
     setDate(new Date());
     setStartTime("");
@@ -408,6 +412,8 @@ export default function DashboardPage() {
                         key={option.id}
                         onClick={() => {
                             setSelectedBudget(option.id);
+                            setMinBudget('');
+                            setMaxBudget('');
                         }}
                         className={cn(
                         'p-4 rounded-lg border-2 transition-all text-left space-y-1',
@@ -443,16 +449,16 @@ export default function DashboardPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-lg mx-auto">
                 <div className="space-y-2">
                     <Label htmlFor="min-budget">Minimum Daily Budget (₹)</Label>
-                    <Input id="min-budget" type="number" placeholder="0" />
+                    <Input id="min-budget" type="number" placeholder="0" value={minBudget} onChange={e => { setMinBudget(e.target.value); setSelectedBudget(null); }} />
                 </div>
                  <div className="space-y-2">
                     <Label htmlFor="max-budget">Maximum Daily Budget (₹)</Label>
-                    <Input id="max-budget" type="number" placeholder="No limit" />
+                    <Input id="max-budget" type="number" placeholder="No limit" value={maxBudget} onChange={e => { setMaxBudget(e.target.value); setSelectedBudget(null); }} />
                 </div>
             </div>
             
             <div className="mt-8 flex justify-end">
-                <Button onClick={nextStep} disabled={!selectedBudget}>Continue to Timing</Button>
+                <Button onClick={nextStep} disabled={!selectedBudget && !minBudget && !maxBudget}>Continue to Timing</Button>
             </div>
         </div>
       )}
