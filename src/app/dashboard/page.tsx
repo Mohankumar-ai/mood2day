@@ -53,6 +53,15 @@ import { useToast } from '@/hooks/use-toast';
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Label } from "@/components/ui/label"
 import { Input } from '@/components/ui/input';
+import { format } from "date-fns"
+import { Calendar as CalendarIcon } from "lucide-react"
+
+import { Calendar as CalendarPicker } from "@/components/ui/calendar"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
 
 const moods = [
   { emoji: '😊', label: 'Happy', icon: Smile },
@@ -67,12 +76,12 @@ const moods = [
 ];
 
 const budgetOptions = [
-    { id: 'backpacker', icon: User, title: 'Backpacker', range: '$20-50/day', description: 'Street food, hostels, public transport', details: 'Food: $10-15・Activities: $5-10・Transport: $5-15' },
-    { id: 'budget', icon: User, title: 'Budget Traveler', range: '$50-100/day', description: 'Local eateries, budget hotels, mixed transport', details: 'Food: $20-30・Activities: $15-25・Transport: $10-25' },
-    { id: 'mid-range', icon: User, title: 'Mid-Range Explorer', range: '$100-200/day', description: 'Good restaurants, nice hotels, comfortable travel', details: 'Food: $40-60・Activities: $30-50・Transport: $20-40' },
-    { id: 'comfort', icon: User, title: 'Comfort Seeker', range: '$200-400/day', description: 'Fine dining, quality hotels, premium experiences', details: 'Food: $80-120・Activities: $60-100・Transport: $40-80' },
-    { id: 'luxury', icon: Crown, title: 'Luxury Traveler', range: '$400-800/day', description: 'Michelin restaurants, luxury hotels, private transport', details: 'Food: $150-250・Activities: $100-200・Transport: $80-150' },
-    { id: 'ultra-luxury', icon: Crown, title: 'Ultra Luxury', range: '$800+/day', description: 'The finest experiences money can buy', details: 'Sky\'s the limit for premium everything' },
+    { id: 'backpacker', icon: User, title: 'Backpacker', range: '₹1500-3500/day', description: 'Street food, hostels, public transport', details: 'Food: ₹800-1200・Activities: ₹400-800・Transport: ₹300-1000' },
+    { id: 'budget', icon: User, title: 'Budget Traveler', range: '₹3500-7000/day', description: 'Local eateries, budget hotels, mixed transport', details: 'Food: ₹1500-2500・Activities: ₹1000-2000・Transport: ₹1000-2500' },
+    { id: 'mid-range', icon: User, title: 'Mid-Range Explorer', range: '₹7000-15000/day', description: 'Good restaurants, nice hotels, comfortable travel', details: 'Food: ₹3000-5000・Activities: ₹2500-5000・Transport: ₹1500-5000' },
+    { id: 'comfort', icon: User, title: 'Comfort Seeker', range: '₹15000-30000/day', description: 'Fine dining, quality hotels, premium experiences', details: 'Food: ₹6000-10000・Activities: ₹5000-10000・Transport: ₹4000-10000' },
+    { id: 'luxury', icon: Crown, title: 'Luxury Traveler', range: '₹30000-60000/day', description: 'Michelin restaurants, luxury hotels, private transport', details: 'Food: ₹12000-20000・Activities: ₹8000-20000・Transport: ₹10000-20000' },
+    { id: 'ultra-luxury', icon: Crown, title: 'Ultra Luxury', range: '₹60000+/day', description: 'The finest experiences money can buy', details: 'Sky\'s the limit for premium everything' },
 ]
 
 const quickActivities = [
@@ -105,7 +114,8 @@ export default function DashboardPage() {
   const [location, setLocation] = useState<{ latitude: number, longitude: number } | null>(null);
   const [selectedBudget, setSelectedBudget] = useState<string | null>(null);
   const [time, setTime] = useState<string | null>(null);
-
+  const [date, setDate] = React.useState<Date | undefined>(new Date())
+  const [startTime, setStartTime] = useState("")
 
   const totalSteps = 4;
   const progress = (currentStep / totalSteps) * 100;
@@ -170,11 +180,19 @@ export default function DashboardPage() {
     setItinerary(null);
 
     try {
+        let finalTime = time;
+        if(date) {
+            finalTime = `${time} on ${format(date, 'PPP')}`;
+        }
+        if(startTime) {
+            finalTime = `${finalTime} starting at ${startTime}`
+        }
+
         const result = await generateCreativeItinerary({
             mood: moodDescription || selectedMood!,
             latitude: location.latitude,
             longitude: location.longitude,
-            time: time,
+            time: finalTime,
             budget: selectedBudget,
         });
         setItinerary(result);
@@ -200,6 +218,8 @@ export default function DashboardPage() {
     setLocation(null);
     setSelectedBudget(null);
     setTime(null);
+    setDate(new Date());
+    setStartTime("");
     setError(null);
   }
 
@@ -264,7 +284,10 @@ export default function DashboardPage() {
                 {moods.map(mood => (
                 <button
                     key={mood.label}
-                    onClick={() => setSelectedMood(mood.label.toLowerCase())}
+                    onClick={() => {
+                      setSelectedMood(mood.label.toLowerCase())
+                      if(moodDescription) setMoodDescription("");
+                    }}
                     className={cn(
                     'flex flex-col items-center justify-center p-4 rounded-lg border-2 transition-all text-center',
                     selectedMood === mood.label.toLowerCase()
@@ -419,11 +442,11 @@ export default function DashboardPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-lg mx-auto">
                 <div className="space-y-2">
-                    <Label htmlFor="min-budget">Minimum Daily Budget ($)</Label>
+                    <Label htmlFor="min-budget">Minimum Daily Budget (₹)</Label>
                     <Input id="min-budget" type="number" placeholder="0" />
                 </div>
                  <div className="space-y-2">
-                    <Label htmlFor="max-budget">Maximum Daily Budget ($)</Label>
+                    <Label htmlFor="max-budget">Maximum Daily Budget (₹)</Label>
                     <Input id="max-budget" type="number" placeholder="No limit" />
                 </div>
             </div>
@@ -445,11 +468,32 @@ export default function DashboardPage() {
              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
                 <div className="space-y-2">
                     <Label htmlFor="date" className="flex items-center gap-2"><Calendar className="w-4 h-4" /> Date</Label>
-                    <Input id="date" type="text" placeholder="dd/mm/yyyy" />
+                    <Popover>
+                        <PopoverTrigger asChild>
+                            <Button
+                            variant={"outline"}
+                            className={cn(
+                                "w-full justify-start text-left font-normal",
+                                !date && "text-muted-foreground"
+                            )}
+                            >
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {date ? format(date, "PPP") : <span>Pick a date</span>}
+                            </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0">
+                            <CalendarPicker
+                            mode="single"
+                            selected={date}
+                            onSelect={setDate}
+                            initialFocus
+                            />
+                        </PopoverContent>
+                    </Popover>
                 </div>
                 <div className="space-y-2">
                     <Label htmlFor="start-time" className="flex items-center gap-2"><Clock className="w-4 h-4" /> Preferred Start Time</Label>
-                    <Input id="start-time" type="text" placeholder="--:--" />
+                    <Input id="start-time" type="time" placeholder="--:--" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
                 </div>
              </div>
 
