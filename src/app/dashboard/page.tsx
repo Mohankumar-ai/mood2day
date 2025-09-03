@@ -36,6 +36,7 @@ import {
   Paintbrush,
   User,
   Crown,
+  Zap,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -74,6 +75,22 @@ const budgetOptions = [
     { id: 'ultra-luxury', icon: Crown, title: 'Ultra Luxury', range: '$800+/day', description: 'The finest experiences money can buy', details: 'Sky\'s the limit for premium everything' },
 ]
 
+const quickActivities = [
+  { icon: Coffee, duration: '1 Hour', description: 'Quick coffee break activity' },
+  { icon: Zap, duration: '2 Hours', description: 'Short afternoon adventure' },
+  { icon: Clock, duration: '3 Hours', description: 'Half-day exploration' },
+  { icon: Clock, duration: '4 Hours', description: 'Extended activity' },
+  { icon: Sun, duration: '6 Hours', description: 'Most of the day' },
+  { icon: Sun, duration: '8 Hours', description: 'Full day adventure' },
+];
+
+const multiDayTrips = [
+  { duration: '1 Day', days: '1 day', description: 'Day trip adventure' },
+  { duration: 'Weekend (2 Days)', days: '2 days', description: 'Extended exploration' },
+  { duration: '3 Days', days: '3 days', description: 'Extended exploration' },
+  { duration: '5 Days', days: '5 days', description: 'Work week escape' },
+];
+
 export default function DashboardPage() {
   const [currentStep, setCurrentStep] = useState(1);
   const [itinerary, setItinerary] =
@@ -87,7 +104,7 @@ export default function DashboardPage() {
   const [moodDescription, setMoodDescription] = useState('');
   const [location, setLocation] = useState<{ latitude: number, longitude: number } | null>(null);
   const [selectedBudget, setSelectedBudget] = useState<string | null>(null);
-  const [time, setTime] = useState<string>('afternoon');
+  const [time, setTime] = useState<string | null>(null);
 
 
   const totalSteps = 4;
@@ -182,7 +199,7 @@ export default function DashboardPage() {
     setMoodDescription('');
     setLocation(null);
     setSelectedBudget(null);
-    setTime('afternoon');
+    setTime(null);
     setError(null);
   }
 
@@ -420,42 +437,77 @@ export default function DashboardPage() {
        {currentStep === 4 && (
         <div className="animate-in fade-in">
              <div className="text-center md:text-left">
-                <h1 className="text-3xl font-bold">When are you going?</h1>
+                <h1 className="text-3xl font-bold">When and how long?</h1>
                 <p className="text-muted-foreground mt-2">
-                   Select a time of day for your adventure.
+                    From 1-hour micro-adventures to multi-week journeys.
                 </p>
             </div>
-            <div className="mt-8 max-w-md mx-auto">
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2"><Clock className="text-primary"/> Time of Day</CardTitle>
-                        <CardDescription>When would you like your activities to take place?</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                         <RadioGroup 
-                            defaultValue={time}
-                            onValueChange={setTime} 
-                            className="space-y-2"
-                        >
-                            <div className="flex items-center space-x-2">
-                                <RadioGroupItem value="morning" id="morning" />
-                                <Label htmlFor="morning" className="flex items-center gap-2"><Sun className="w-4 h-4"/> Morning</Label>
-                            </div>
-                            <div className="flex items-center space-x-2">
-                                <RadioGroupItem value="afternoon" id="afternoon" />
-                                <Label htmlFor="afternoon" className="flex items-center gap-2"><Sunset className="w-4 h-4"/> Afternoon</Label>
-                            </div>
-                            <div className="flex items-center space-x-2">
-                                <RadioGroupItem value="evening" id="evening" />
-                                <Label htmlFor="evening" className="flex items-center gap-2"><Moon className="w-4 h-4"/> Evening</Label>
-                            </div>
-                        </RadioGroup>
-                    </CardContent>
-                </Card>
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
+                <div className="space-y-2">
+                    <Label htmlFor="date" className="flex items-center gap-2"><Calendar className="w-4 h-4" /> Date</Label>
+                    <Input id="date" type="text" placeholder="dd/mm/yyyy" />
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="start-time" className="flex items-center gap-2"><Clock className="w-4 h-4" /> Preferred Start Time</Label>
+                    <Input id="start-time" type="text" placeholder="--:--" />
+                </div>
+             </div>
+
+             <h3 className="font-semibold text-lg mt-8 mb-4 flex items-center gap-2"><Sparkles className="w-5 h-5 text-primary" /> Quick Activities (Hours)</h3>
+             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+                {quickActivities.map(activity => (
+                    <button
+                        key={activity.duration}
+                        onClick={() => setTime(activity.duration)}
+                        className={cn(
+                            'p-4 rounded-lg border-2 text-center space-y-2 transition-all',
+                             time === activity.duration
+                                ? 'border-primary bg-primary/10'
+                                : 'bg-gray-100 hover:bg-gray-200 border-transparent'
+                        )}
+                    >
+                       <activity.icon className="w-6 h-6 mx-auto text-primary" />
+                       <p className="font-semibold">{activity.duration}</p>
+                       <p className="text-xs text-muted-foreground">{activity.description}</p>
+                    </button>
+                ))}
+             </div>
+
+            <div className="relative my-8">
+                <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-white px-2 text-muted-foreground">
+                    OR
+                </span>
+                </div>
+            </div>
+            
+            <h3 className="font-semibold text-lg mb-4 flex items-center gap-2"><Sun className="w-5 h-5 text-primary" /> Multi-Day Trips</h3>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                 {multiDayTrips.map(trip => (
+                    <button
+                        key={trip.duration}
+                        onClick={() => setTime(trip.duration)}
+                         className={cn(
+                            'p-4 rounded-lg border-2 text-left space-y-1 transition-all',
+                             time === trip.duration
+                                ? 'border-primary bg-primary/10'
+                                : 'bg-gray-100 hover:bg-gray-200 border-transparent'
+                        )}
+                    >
+                        <div className="flex justify-between items-start">
+                             <h4 className="font-semibold">{trip.duration}</h4>
+                             <span className="text-xs bg-gray-200 text-gray-700 px-2 py-1 rounded-full">{trip.days}</span>
+                        </div>
+                        <p className="text-sm text-muted-foreground">{trip.description}</p>
+                    </button>
+                ))}
             </div>
 
             <div className="mt-8 flex justify-center">
-                <Button size="lg" onClick={handleGenerateItinerary} disabled={isLoading}>
+                <Button size="lg" onClick={handleGenerateItinerary} disabled={isLoading || !time}>
                     {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Generating...</> : <><Wand2 className="mr-2" /> Generate Itinerary</>}
                 </Button>
             </div>
